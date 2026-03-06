@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XP涩点与雷点测试</title>
+<!-- 引入ECharts图表库 -->
+<script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* 保留温柔底色，优化整体色调 */
+body {
+  background: linear-gradient(120deg, #fdf6f9 0%, #f9f0f8 100%);
+  padding: 20px;
+  max-width: 500px;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+
+/* 卡片样式优化，增加轻微渐变 */
+.card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+  margin-bottom: 30px;
+  display: block;
+  border: 1px solid #fef2f7;
+}
+
+/* 结果页单独样式（独立页面感） */
+.result-card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
+  display: none;
+  border: 1px solid #fef2f7;
+}
+
+/* 主标题用粉紫渐变，增加层次感 */
+.title {
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  background: linear-gradient(120deg, #fb7299 0%, #c774e8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+
+.sub {
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+
+/* 题目进度用浅橙红，区分主色 */
+.progress {
+  text-align: center;
+  color: #ff8a80;
+  font-size: 14px;
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+
+.q-text {
+  font-size: 17px;
+  color: #333;
+  margin-bottom: 20px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* 选项样式优化，渐变更丰富 */
+.option {
+  display: block;
+  background: linear-gradient(120deg, #fef2f7 0%, #fcf1f7 100%);
+  border: 2px solid #fee5ef;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.option:hover {
+  background: linear-gradient(120deg, #fee5ef 0%, #fed7e2 100%);
+  border-color: #fdb8cc;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(251, 114, 153, 0.1);
+}
+
+/* 选中的选项用粉紫渐变，更有层次感 */
+.option.selected {
+  background: linear-gradient(120deg, #fb7299 0%, #c774e8 100%);
+  border-color: #da84c0;
+  color: white;
+}
+
+.option input {
+  display: none; /* 隐藏原生单选框 */
+}
+
+/* 按钮用粉紫渐变，增加质感 */
+.btn {
+  width: 100%;
+  background: linear-gradient(120deg, #fb7299 0%, #c774e8 100%);
+  color: #fff;
+  border: none;
+  border-radius: 14px;
+  padding: 16px;
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(251, 114, 153, 0.3);
+}
+
+.btn:disabled {
+  background: #e5e5e5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* 结果页标题用粉紫渐变 */
+.result-title {
+  text-align: center;
+  font-size: 26px;
+  font-weight: bold;
+  background: linear-gradient(120deg, #fb7299 0%, #c774e8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 10px;
+}
+
+.result-sub {
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+/* 核心结果标签强化样式（居中放大+渐变+加粗） */
+.result-tag {
+  display: block;
+  background: linear-gradient(120deg, #f3e5f5 0%, #e8eaf6 100%);
+  color: #9c27b0;
+  padding: 15px 25px;
+  border-radius: 50px;
+  font-size: 22px;
+  font-weight: bold;
+  margin: 0 auto 30px;
+  border: 2px solid #e1bee7;
+  text-align: center;
+  max-width: 90%;
+  box-shadow: 0 6px 18px rgba(156, 39, 176, 0.08);
+}
+
+/* 图表容器优化 - 解决文字重叠问题 */
+.chart-box {
+  margin: 25px 0;
+  height: 320px; /* 进一步提升高度，彻底解决雷达图重叠 */
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fef8fb 0%, #fcf1f7 100%);
+  padding: 20px 15px; /* 增加内边距 */
+  border: 1px solid #fee5ef;
+  position: relative;
+}
+
+/* 详细报告样式 - 参考优质网页设计优化 */
+.report-section {
+  margin: 28px 0;
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid #fef2f7;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+/* 报告标题用浅紫，区分主色 */
+.report-title {
+  font-size: 18px;
+  color: #9c27b0;
+  font-weight: bold;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #fef2f7;
+}
+
+.report-title::before {
+  content: "●";
+  font-size: 12px;
+  color: #fb7299;
+}
+
+/* 优化文字报告样式 */
+.report-text {
+  line-height: 1.8;
+  color: #444;
+  font-size: 15px;
+  margin-bottom: 0;
+  padding: 8px 0;
+  text-align: justify; /* 两端对齐，更专业 */
+}
+
+/* 分数框用浅紫底色，更柔和 */
+.result-score {
+  background: #f3e5f5;
+  padding: 15px;
+  border-radius: 12px;
+  color: #9c27b0;
+  font-weight: 500;
+  font-size: 16px;
+  text-align: center;
+  margin-bottom: 20px;
+  border: 1px solid #e1bee7;
+  box-shadow: 0 4px 12px rgba(156, 39, 176, 0.05);
+}
+
+/* 显示/隐藏控制 */
+.show {
+  display: block !important;
+}
+.hide {
+  display: none !important;
+}
+
+/* 适配小屏幕 - 单独优化图表 */
+@media (max-width: 400px) {
+  .chart-box {
+    height: 280px; /* 移动端进一步调整 */
+    padding: 15px 10px;
+  }
+  .result-tag {
+    font-size: 18px;
+    padding: 12px 20px;
+  }
+  .report-section {
+    padding: 15px;
+    margin: 20px 0;
+  }
+}
+</style>
+</head>
+
+<body>
+<!-- 答题页面 -->
+<div class="card" id="question-card">
+  <div class="title">XP涩点与雷点测试</div>
+  <div class="sub">30题测出你的真实偏好与雷区</div>
+  
+  <div class="progress" id="progress">第 1/30 题</div>
+  <div class="q-text" id="current-question"></div>
+  
+  <div id="options">
+    <label class="option"><input type="radio" name="answer" value="5"> 非常符合</label>
+    <label class="option"><input type="radio" name="answer" value="4"> 符合</label>
+    <label class="option"><input type="radio" name="answer" value="3"> 一般</label>
+    <label class="option"><input type="radio" name="answer" value="2"> 不符合</label>
+    <label class="option"><input type="radio" name="answer" value="1"> 非常不符合</label>
+  </div>
+  
+  <button class="btn" id="next-btn" onclick="nextQuestion()" disabled>下一题</button>
+</div>
+
+<!-- 结果页面（独立+图表+详细报告） -->
+<div class="result-card" id="result-card">
+  <div class="result-title">📝 你的专属测试报告</div>
+  <div class="result-sub">基于30题多维度精准分析</div>
+  
+  <div class="result-score" id="score-box"></div>
+  <div class="result-tag" id="result-tag"></div>
+
+  <!-- 偏好维度饼图 -->
+  <div class="report-section">
+    <div class="report-title">偏好维度分布</div>
+    <div id="pie-chart" class="chart-box"></div>
+  </div>
+
+  <!-- 雷点雷达图（扩充维度） -->
+  <div class="report-section">
+    <div class="report-title">雷点敏感度分析</div>
+    <div id="radar-chart" class="chart-box"></div>
+  </div>
+
+  <!-- 风格倾向柱状图 -->
+  <div class="report-section">
+    <div class="report-title">风格倾向对比</div>
+    <div id="bar-chart" class="chart-box"></div>
+  </div>
+
+  <!-- 详细文字报告 -->
+  <div class="report-section">
+    <div class="report-title">核心特质分析</div>
+    <div class="report-text" id="core-analysis"></div>
+  </div>
+
+  <div class="report-section">
+    <div class="report-title">偏好细节解读</div>
+    <div class="report-text" id="preference-detail"></div>
+  </div>
+
+  <div class="report-section">
+    <div class="report-title">雷点避坑指南</div>
+    <div class="report-text" id="mine-guide"></div>
+  </div>
+
+  <div class="report-section">
+    <div class="report-title">适配风格推荐</div>
+    <div class="report-text" id="style-recommend"></div>
+  </div>
+  
+  <button class="btn" onclick="restartTest()">重新测试</button>
+</div>
+
+<script>
+// 30道测试题
+const questions = [
+  "1.你是否会被温柔宠溺的氛围深深吸引？",
+  "2.你是否对少年感满满的角色毫无抵抗力？",
+  "3.你是否对清冷禁欲系人设特别有感觉？",
+  "4.你是否偏爱年上成熟稳重的设定？",
+  "5.你是否喜欢年下直球主动的角色？",
+  "6.你是否很吃傲娇反差感的人设？",
+  "7.你是否偏爱忠诚专一的忠犬型人设？",
+  "8.你是否喜欢外冷内热的闷骚型性格？",
+  "9.你是否享受暧昧拉扯的互动氛围？",
+  "10.你是否接受细腻轻微的肢体接触描写？",
+  "11.你是否更看重氛围感而非直白表达？",
+  "12.你是否喜欢克制又藏不住的深情？",
+  "13.你是否偏爱慢热渐入的感情发展？",
+  "14.你是否会被小浪漫、小心思打动？",
+  "15.你是否喜欢有细节铺垫的剧情走向？",
+  "16.你是否接受直球大胆的情感表达？",
+  "17.你是否偏爱双向奔赴的设定？",
+  "18.你是否非常看重对方尊重你的边界？",
+  "19.你是否极度抵触强制类的剧情走向？",
+  "20.你是否抵触过于直白露骨的亲密描写？",
+  "21.你是否抵触毫无铺垫的突然亲密？",
+  "22.你是否抵触油腻刻意的撩拨行为？",
+  "23.你是否抵触海王式的全员暧昧设定？",
+  "24.你是否抵触低俗粗俗的语言表达？",
+  "25.你是否抵触无脑工业糖精的剧情？",
+  "26.你是否抵触人设标签化、不立体的角色？",
+  "27.你是否抵触角色前后行为矛盾的设定？",
+  "28.你是否抵触过度甜腻、毫无逻辑的剧情？",
+  "29.你是否抵触只重亲密戏、忽略剧情的内容？",
+  "30.你是否抵触三观不正的角色行为设定？"
+];
+
+// 优化后的题目维度分类（更精准+扩充至6个维度）
+const questionDimensions = {
+  personality_temper: [0,3,6],      // 性格-温柔系（1/4/7题）
+  personality_style: [1,2,4,5,7],   // 性格-风格型（2/3/5/6/8题）
+  interaction_ambiguity: [8,9,10,11,12,14,15], // 互动-暧昧氛围（9/10/11/12/13/14/15题）
+  interaction_direct: [13,16,17],   // 互动-直球表达（16/17/18题）
+  minefield_content: [18,19,20,21,22,23], // 雷点-内容类（19-24题）
+  minefield_logic: [24,25,26,27,28,29]     // 雷点-逻辑类（25-30题）
+};
+
+// 丰富的结果配置（每个类型都有详细的多段文字）
+const resultConfigs = [
+  {
+    min: 140,
+    max: 150,
+    tag: "温柔细节天花板",
+    core: "你是典型的“细节控+氛围控”，对情感的感知力极强，追求极致的温柔与尊重。在你的认知里，真正的美好藏在细枝末节中，无论是角色的微表情，还是剧情的小铺垫，都能轻易打动你。你不喜欢任何形式的“用力过猛”，偏爱克制又深情的表达，认为真正的喜欢是藏不住但又懂克制的。\n\n你的情感需求偏向“慢炖型”，需要足够的时间和细节来建立情感连接，对快餐式的情感表达天然排斥。这种特质让你在选择内容时会格外挑剔，但也能让你发现别人忽略的美好细节。",
+    preference: "你对温柔宠溺、年上成熟、忠犬专一、外冷内热的人设毫无抵抗力，尤其偏爱双向奔赴、慢热渐入、氛围感拉满的互动模式。你看重感情的铺垫和细节，喜欢细腻的肢体接触和小浪漫小心思，对直球表达的接受度较低，认为过于直白会失去暧昧的美感。\n\n在剧情偏好上，你更倾向于“润物细无声”的情感发展，喜欢从日常细节中体现人物的心意，比如一个眼神、一个小动作、一句不经意的关心，这些细节远比直白的告白更能打动你。",
+    mine: "你的雷点集中且明确：极度抵触强制类剧情、油腻撩拨、无脑工业糖精、三观不正的角色行为。同时，你对无铺垫的突然亲密、低俗语言、人设崩塌的容忍度为零，一旦遇到这些内容会立刻产生强烈的不适感，甚至会放弃继续接触。\n\n对你而言，“尊重”是所有内容的底线，无论是角色之间的互动，还是创作者对观众的态度，一旦突破这个底线，再好的剧情也无法弥补。",
+    recommend: "最适配你的风格是“慢热温柔系”，比如细腻的日常向、有细节铺垫的感情线、温柔年上×懂事乖巧的设定、双向暗恋慢热升温的剧情。建议避开快节奏、强冲突、直白亲密占比高的内容，选择注重人物心理刻画和细节描写的作品。\n\n推荐作品类型：治愈系日常、慢热暗恋文、年上温柔守护型、细节流情感描写的作品，避开爽文、快节奏甜文、强制爱等类型。"
+  },
+  {
+    min: 120,
+    max: 139,
+    tag: "温柔感性型",
+    core: "你感性且柔软，内心深处向往温柔、真诚、有温度的情感连接。你对美好的事物有敏锐的感知力，容易被温柔的氛围和细腻的互动打动，同时有自己明确的底线，不会因为喜欢就妥协接受不舒服的内容。你的性格偏软但不懦弱，在偏好上有清晰的方向。\n\n你是典型的“共情型”人格，容易代入角色的情感，能感受到角色细微的情绪变化，这种特质让你能更好地享受内容，但也容易被负面情节影响心情。",
+    preference: "你偏爱温柔宠溺、少年感、清冷禁欲的人设，喜欢暧昧拉扯、细腻肢体接触、有氛围感的互动。你能接受适度的直球表达，但更偏爱慢热渐入的感情发展，看重剧情的细节铺垫和角色的真诚度，对“工业糖精”式的甜腻感比较排斥。\n\n你喜欢的互动模式是“有来有往”的温柔，既要有心动的瞬间，也要有情感的沉淀，不喜欢一味的单方面付出，也不喜欢毫无铺垫的情感爆发。",
+    mine: "你主要抵触强制类剧情、油腻刻意的撩拨、低俗粗俗的语言表达。对无铺垫的突然亲密、人设标签化、过度甜腻的剧情也比较敏感，虽然不会立刻放弃，但会明显降低好感度，影响整体体验。\n\n你对“虚假感”的容忍度很低，能轻易分辨出剧情中的刻意和敷衍，工业糖精式的甜腻会让你觉得不真实，反而会产生反感。",
+    recommend: "适配你的风格是“温柔平衡系”，比如温柔年上×少年感、双向奔赴有铺垫、氛围感+适度直球的剧情。可以尝试有轻微反差感的人设（如傲娇×温柔），避开纯强制、纯油腻、无逻辑甜腻的内容。\n\n推荐作品类型：温柔治愈系、轻甜日常系、有少年感的双向奔赴文，避开重口味、强冲突、无逻辑甜宠文。"
+  },
+  {
+    min: 100,
+    max: 119,
+    tag: "均衡清醒型",
+    core: "你是清醒又通透的类型，有自己明确的偏好，但包容性很强。你既能欣赏温柔细腻的氛围，也能接受直球爽快的表达，不会因为单一的风格就否定整体。你有清晰的底线，在享受内容的同时，始终保持着自己的判断和原则。\n\n你的核心特质是“理性与感性并存”，既不会因为喜欢某个设定就忽略剧情的硬伤，也不会因为一点小瑕疵就全盘否定，能客观地评价内容的好坏。",
+    preference: "你对多种人设都有好感，无论是温柔忠犬、年下直球，还是傲娇反差、清冷禁欲，只要塑造得立体饱满，都能接受。互动上，你既喜欢暧昧拉扯的氛围感，也欣赏直球大胆的真诚，看重剧情的逻辑和角色的一致性。\n\n你不执着于某一种固定的风格，更看重内容的整体质量，只要剧情合理、人设立体、情感真挚，无论是慢热还是直球，你都能从中找到乐趣。",
+    mine: "你的雷点主要是强制类剧情、三观不正的角色行为、人设前后矛盾。对油腻撩拨、无脑糖精、过度亲密戏也比较抵触，但如果剧情整体优质，会适当包容，不会因小失大。\n\n对你而言，“逻辑”和“三观”是不可突破的底线，只要不触碰这两点，其他小瑕疵都可以接受，这种包容度让你能欣赏更多类型的内容。",
+    recommend: "适配你的风格是“多元均衡系”，几乎所有风格的内容都能尝试，只要避开强制、三观不正、人设崩塌的雷点即可。优先选择剧情逻辑在线、人设立体、有自己核心表达的作品。\n\n推荐作品类型：剧情流、群像文、有深度的情感文，避开三观不正、人设崩塌、无逻辑的爽文。"
+  },
+  {
+    min: 80,
+    max: 99,
+    tag: "直球爽快型",
+    core: "你性格爽快直接，不喜欢扭捏和绕弯子，在情感表达上偏爱“简单直接”。你认为喜欢就该说出来，暧昧拉扯过多会让你觉得疲惫，更看重内容的爽快度和角色的真实感，不喜欢刻意的“氛围感”和“工业糖精”。\n\n你的核心需求是“效率”和“真实”，无论是剧情发展还是情感表达，都希望直截了当，不喜欢拖泥带水，这种特质让你更偏爱爽文类的内容，但也有自己的底线。",
+    preference: "你偏爱年下直球、傲娇反差、外冷内热的人设，喜欢直球大胆的情感表达、平等尊重的互动模式。你能接受直白的亲密描写，但要求有铺垫、有逻辑，看重剧情的节奏和爽感，对慢热渐入的内容耐心较低。\n\n你喜欢的互动模式是“有话直说”，不喜欢猜来猜去的暧昧，认为喜欢就该表达，误会就该解开，拖沓的剧情会让你失去耐心。",
+    mine: "你抵触强制类剧情、油腻刻意的撩拨、无脑工业糖精、过度甜腻无逻辑的剧情。对低俗语言、只重亲密戏忽略剧情的内容也很反感，认为这些内容既不尊重观众，也拉低了整体质量。\n\n对你而言，“真诚”和“爽快”是关键，油腻的撩拨和无脑的糖精会让你觉得虚假，强制剧情更是触碰了你的底线。",
+    recommend: "适配你的风格是“直球爽快系”，比如年下直球×清醒女主、双向直球不绕弯、有反差感的爽快剧情。避开慢热到拖沓、纯氛围感无实质内容、过度暧昧拉扯的作品。\n\n推荐作品类型：直球甜文、爽文、年下直球文，避开慢热拖沓、纯氛围感、无逻辑的工业糖精文。"
+  },
+  {
+    min: 60,
+    max: 79,
+    tag: "边界感极强型",
+    core: "你的个人边界感极强，对“舒适区”的要求很高。你非常看重尊重和逻辑，无论是角色之间的互动，还是剧情的发展，都必须在你认可的边界内。你不轻易妥协，也不会因为“喜欢”就忽略自己的不适感，自我保护意识拉满。\n\n你的核心需求是“安全感”和“尊重”，在接触任何内容时，都会先确认是否在自己的舒适区内，一旦超出边界，就会立刻远离，不会勉强自己。",
+    preference: "你只喜欢独立立体、有自己原则的人设，互动上极度看重“尊重”和“边界”，无论是温柔还是直球，都必须建立在互相尊重的基础上。你看重剧情的逻辑和完整性，对细节的要求虽然不极致，但对“合理性”要求很高。\n\n你喜欢的角色都是有自己独立思想和原则的，不会为了剧情而失去自我，互动也是建立在平等尊重的基础上，没有一方依附于另一方。",
+    mine: "你的雷点范围较广：强制类剧情、油腻撩拨、无铺垫亲密、低俗语言、无脑糖精、人设崩塌、三观不正、过度亲密戏，这些都会触发你的强烈不适。你对内容的“干净度”和“尊重度”要求极高，几乎没有包容的空间。\n\n对你而言，“边界”是不可触碰的红线，任何形式的越界行为都会让你产生强烈的不适感，这种高要求虽然会让你错过一些内容，但也能保护你不被不舒服的情节影响。",
+    recommend: "适配你的风格是“边界安全系”，优先选择无强制、无油腻、逻辑在线、尊重边界的内容，比如平等尊重的双向奔赴、独立人设的成长型剧情、无低俗描写的清爽风格作品。\n\n推荐作品类型：成长型、独立人设、平等尊重的双向奔赴文，避开强制、油腻、低俗、无边界感的内容。"
+  },
+  {
+    min: 30,
+    max: 59,
+    tag: "高敏感避雷型",
+    core: "你是高敏感体质，对不舒适的内容感知力极强，几乎所有“不完美”的设定都会触发你的雷点。你追求极致的“干净感”和“舒适感”，对内容的要求近乎苛刻，这也让你很难找到完全符合心意的作品，但一旦找到，会非常珍惜。\n\n你的感官体验非常细腻，能感受到别人忽略的细节，无论是文字的质感、角色的情绪，还是剧情的氛围，稍有不适就会被你捕捉到，这种特质让你对内容的要求格外高。",
+    preference: "你只喜欢最干净、最纯粹、最尊重的设定，人设要立体饱满，互动要温柔有分寸，剧情要逻辑清晰有质感。任何形式的“用力过猛”“刻意讨好”“无底线妥协”都会让你感到不适。\n\n你喜欢的内容通常是小众且精致的，注重细节和质感，没有浮躁的情节，也没有刻意的讨好，一切都在自然的节奏中发展。",
+    mine: "你的雷点几乎覆盖所有不舒适设定：强制、油腻、低俗、无铺垫亲密、工业糖精、人设标签化、前后矛盾、过度甜腻、只重亲密不重剧情、三观不正，这些内容都会让你立刻放弃接触。\n\n对你而言，“完美”是基本要求，任何一点不舒适的设定都会破坏整体的体验，这种高要求虽然苛刻，但也是你保护自己情绪的方式。",
+    recommend: "适配你的风格是“极致干净系”，优先选择小众的、注重质感的、无任何雷点的清新风格作品，比如纯日常、纯成长、无亲密戏的细腻剧情，避开所有强冲突、强情感、强互动的内容。\n\n推荐作品类型：小众治愈系、纯日常、成长型、无亲密戏的清水文，避开所有强冲突、强情感、有亲密描写的内容。"
+  }
+];
+
+// 全局变量
+let currentQ = 0; // 当前题目索引
+let scores = [];  // 存储所有答案分数
+
+// 初始化第一题
+window.onload = function() {
+  renderQuestion();
+  // 给选项绑定点击事件
+  const options = document.querySelectorAll('.option');
+  options.forEach(option => {
+    option.addEventListener('click', function() {
+      // 清除所有选中状态
+      options.forEach(opt => opt.classList.remove('selected'));
+      // 选中当前选项
+      this.classList.add('selected');
+      // 启用下一题按钮
+      document.getElementById('next-btn').disabled = false;
+    });
+  });
+};
+
+// 渲染当前题目
+function renderQuestion() {
+  if (currentQ >= questions.length) {
+    // 所有题目做完，显示结果页
+    showResult();
+    return;
+  }
+  
+  // 更新进度
+  document.getElementById('progress').textContent = `第 ${currentQ+1}/${questions.length} 题`;
+  // 更新题目内容
+  document.getElementById('current-question').textContent = questions[currentQ];
+  // 重置选项状态
+  const options = document.querySelectorAll('.option');
+  options.forEach(opt => {
+    opt.classList.remove('selected');
+    opt.querySelector('input').checked = false;
+  });
+  // 禁用下一题按钮
+  document.getElementById('next-btn').disabled = true;
+}
+
+// 下一题
+function nextQuestion() {
+  // 获取当前选中的分数
+  const selected = document.querySelector('.option.selected input');
+  if (selected) {
+    scores.push(parseInt(selected.value));
+  }
+  
+  // 下一题
+  currentQ++;
+  renderQuestion();
+}
+
+// 计算优化后的维度分数（6个维度，更精准）
+function calculateDimensionScores() {
+  // 1. 性格-温柔系
+  const temperScores = questionDimensions.personality_temper.map(idx => scores[idx]);
+  const temperTotal = temperScores.reduce((a, b) => a + b, 0);
+  const temperAvg = (temperTotal / temperScores.length).toFixed(1);
+  
+  // 2. 性格-风格型
+  const styleScores = questionDimensions.personality_style.map(idx => scores[idx]);
+  const styleTotal = styleScores.reduce((a, b) => a + b, 0);
+  const styleAvg = (styleTotal / styleScores.length).toFixed(1);
+  
+  // 3. 互动-暧昧氛围
+  const ambiguityScores = questionDimensions.interaction_ambiguity.map(idx => scores[idx]);
+  const ambiguityTotal = ambiguityScores.reduce((a, b) => a + b, 0);
+  const ambiguityAvg = (ambiguityTotal / ambiguityScores.length).toFixed(1);
+  
+  // 4. 互动-直球表达
+  const directScores = questionDimensions.interaction_direct.map(idx => scores[idx]);
+  const directTotal = directScores.reduce((a, b) => a + b, 0);
+  const directAvg = (directTotal / directScores.length).toFixed(1);
+  
+  // 5. 雷点-内容类（反向计分）
+  const contentMineScores = questionDimensions.minefield_content.map(idx => 6 - scores[idx]);
+  const contentMineTotal = contentMineScores.reduce((a, b) => a + b, 0);
+  const contentMineAvg = (contentMineTotal / contentMineScores.length).toFixed(1);
+  
+  // 6. 雷点-逻辑类（反向计分）
+  const logicMineScores = questionDimensions.minefield_logic.map(idx => 6 - scores[idx]);
+  const logicMineTotal = logicMineScores.reduce((a, b) => a + b, 0);
+  const logicMineAvg = (logicMineTotal / logicMineScores.length).toFixed(1);
+  
+  return {
+    temper: { total: temperTotal, avg: temperAvg },
+    style: { total: styleTotal, avg: styleAvg },
+    ambiguity: { total: ambiguityTotal, avg: ambiguityAvg },
+    direct: { total: directTotal, avg: directAvg },
+    contentMine: { total: contentMineTotal, avg: contentMineAvg },
+    logicMine: { total: logicMineTotal, avg: logicMineAvg },
+    total: scores.reduce((a, b) => a + b, 0)
+  };
+}
+
+// 初始化图表（解决文字重叠+优化布局）
+function initCharts(dimensionScores) {
+  // 1. 偏好维度饼图（扩充至6个维度+精准描述+解决重叠）
+  const pieChart = echarts.init(document.getElementById('pie-chart'));
+  pieChart.setOption({
+    title: { 
+      text: '偏好维度占比', 
+      left: 'center', 
+      textStyle: { color: '#9c27b0', fontSize: 14 },
+      top: 5 // 标题上移
+    },
+    tooltip: { trigger: 'item' },
+    legend: { 
+      orient: 'horizontal', 
+      bottom: 10, // 图例下移，避免重叠
+      left: 'center', 
+      textStyle: { color: '#666', fontSize: 11 },
+      itemWidth: 10, // 缩小图例图标
+      itemHeight: 10
+    },
+    series: [{
+      name: '维度分数',
+      type: 'pie',
+      radius: ['35%', '70%'], // 调整饼图大小
+      center: ['50%', '45%'], // 饼图位置上移
+      avoidLabelOverlap: true,
+      itemStyle: {
+        borderRadius: 10,
+        borderColor: '#fff',
+        borderWidth: 2
+      },
+      label: {
+        show: false,
+        position: 'center'
+      },
+      emphasis: {
+        label: {
+          show: true,
+          fontSize: 11,
+          fontWeight: 'bold',
+          color: '#333'
+        }
+      },
+      labelLine: { show: false },
+      data: [
+        { value: dimensionScores.temper.total, name: `温柔系(${dimensionScores.temper.avg})` }, // 简化名称
+        { value: dimensionScores.style.total, name: `风格型(${dimensionScores.style.avg})` },
+        { value: dimensionScores.ambiguity.total, name: `暧昧(${dimensionScores.ambiguity.avg})` },
+        { value: dimensionScores.direct.total, name: `直球(${dimensionScores.direct.avg})` },
+        { value: dimensionScores.contentMine.total, name: `内容雷点(${dimensionScores.contentMine.avg})` },
+        { value: dimensionScores.logicMine.total, name: `逻辑雷点(${dimensionScores.logicMine.avg})` }
+      ],
+      color: ['#fb7299', '#ff8a80', '#c774e8', '#8e97fd', '#ffa726', '#66bb6a'] // 粉/橙/紫/蓝/黄/绿
+    }]
+  });
+
+  // 2. 雷点敏感度雷达图（9个维度+重点优化布局）
+  const radarChart = echarts.init(document.getElementById('radar-chart'));
+  radarChart.setOption({
+    title: { 
+      text: '雷点敏感度分布', 
+      left: 'center', 
+      textStyle: { color: '#9c27b0', fontSize: 14 },
+      top: 0 // 标题置顶，彻底避开内容
+    },
+    tooltip: { trigger: 'item' },
+    radar: {
+      indicator: [
+        { name: '强制剧情', max: 5 },
+        { name: '油腻撩拨', max: 5 },
+        { name: '低俗语言', max: 5 },
+        { name: '无脑糖精', max: 5 },
+        { name: '人设崩塌', max: 5 },
+        { name: '三观不正', max: 5 },
+        { name: '突然亲密', max: 5 },
+        { name: '全员暧昧', max: 5 },
+        { name: '只重亲密戏', max: 5 }
+      ],
+      shape: 'circle',
+      splitNumber: 4,
+      axisName: { color: '#9c27b0', fontSize: 10 }, // 进一步缩小轴名称字体
+      splitLine: { lineStyle: { color: '#fee5ef' } },
+      splitArea: { areaStyle: { color: ['#fff0f6', '#fff'] } },
+      axisLine: { lineStyle: { color: '#fdb8cc' } },
+      center: ['50%', '55%'], // 雷达图整体下移，避开标题
+      radius: '70%' // 缩小雷达图尺寸，增加留白
+    },
+    series: [{
+      name: '敏感度',
+      type: 'radar',
+      data: [{
+        value: [
+          6 - scores[18], // 强制剧情
+          6 - scores[21], // 油腻撩拨
+          6 - scores[23], // 低俗语言
+          6 - scores[24], // 无脑糖精
+          6 - scores[26], // 人设崩塌
+          6 - scores[29], // 三观不正
+          6 - scores[20], // 突然亲密
+          6 - scores[22], // 全员暧昧
+          6 - scores[28]  // 只重亲密戏
+        ],
+        name: '你的敏感度',
+        areaStyle: { color: 'rgba(199, 116, 232, 0.2)' }, // 浅紫底色
+        lineStyle: { color: '#c774e8', width: 2 }, // 紫色线条
+        itemStyle: { color: '#c774e8' }
+      }]
+    }]
+  });
+
+  // 3. 风格倾向柱状图（优化布局+解决重叠）
+  const barChart = echarts.init(document.getElementById('bar-chart'));
+  barChart.setOption({
+    title: { 
+      text: '风格倾向对比', 
+      left: 'center', 
+      textStyle: { color: '#9c27b0', fontSize: 14 },
+      top: 5
+    },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { 
+      left: '8%',  // 增加左侧间距
+      right: '8%', // 增加右侧间距
+      bottom: '15%', // 增加底部间距
+      top: '15%', // 增加顶部间距
+      containLabel: true 
+    },
+    xAxis: [{
+      type: 'category',
+      data: ['温柔慢热', '直球爽快', '氛围感', '细节控', '雷点敏感'],
+      axisTick: { alignWithLabel: true },
+      axisLine: { lineStyle: { color: '#fdb8cc' } },
+      axisLabel: { 
+        color: '#9c27b0',
+        fontSize: 11, // 缩小X轴标签
+        rotate: 0 // 取消旋转，避免重叠
+      }
+    }],
+    yAxis: [{
+      type: 'value',
+      max: 5,
+      splitLine: { lineStyle: { color: '#fee5ef' } },
+      axisLine: { lineStyle: { color: '#fdb8cc' } },
+      axisLabel: { 
+        color: '#9c27b0',
+        fontSize: 11 // 缩小Y轴标签
+      }
+    }],
+    series: [{
+      name: '倾向度',
+      type: 'bar',
+      barWidth: '35%', // 缩小柱宽
+      data: [
+        (scores[0] + scores[3] + scores[6] + scores[12])/4, // 温柔慢热
+        (scores[4] + scores[15])/2, // 直球爽快
+        (scores[10] + scores[8])/2, // 氛围感
+        (scores[14] + scores[1])/2, // 细节控
+        (6 - (scores[18] + scores[21] + scores[24])/3) // 雷点敏感
+      ],
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#fb7299' },
+          { offset: 0.5, color: '#c774e8' },
+          { offset: 1, color: '#8e97fd' }
+        ])
+      },
+      label: {
+        show: true,
+        position: 'top',
+        color: '#9c27b0',
+        fontSize: 10 // 缩小数值标签
+      }
+    }]
+  });
+
+  // 适配窗口大小变化
+  window.addEventListener('resize', function() {
+    pieChart.resize();
+    radarChart.resize();
+    barChart.resize();
+  });
+}
+
+// 计算并显示结果（强化标签视觉+精准维度）
+function showResult() {
+  // 隐藏答题页，显示结果页
+  document.getElementById('question-card').classList.add('hide');
+  document.getElementById('result-card').classList.add('show');
+  
+  // 计算维度分数
+  const dimensionScores = calculateDimensionScores();
+  const total = dimensionScores.total;
+  
+  // 匹配结果配置
+  let resultConfig = resultConfigs[0];
+  for (let i = 0; i < resultConfigs.length; i++) {
+    if (total >= resultConfigs[i].min && total <= resultConfigs[i].max) {
+      resultConfig = resultConfigs[i];
+      break;
+    }
+  }
+  
+  // 填充基础信息
+  document.getElementById('score-box').textContent = `测试总分：${total} 分（满分150分）`;
+  document.getElementById('result-tag').textContent = resultConfig.tag;
+  
+  // 填充详细文字报告（替换换行符）
+  document.getElementById('core-analysis').textContent = resultConfig.core.replace(/\n\n/g, '\n');
+  document.getElementById('preference-detail').textContent = resultConfig.preference.replace(/\n\n/g, '\n');
+  document.getElementById('mine-guide').textContent = resultConfig.mine.replace(/\n\n/g, '\n');
+  document.getElementById('style-recommend').textContent = resultConfig.recommend.replace(/\n\n/g, '\n');
+  
+  // 初始化图表
+  initCharts(dimensionScores);
+}
+
+// 重新测试
+function restartTest() {
+  currentQ = 0;
+  scores = [];
+  // 隐藏结果页，显示答题页
+  document.getElementById('result-card').classList.remove('show');
+  document.getElementById('question-card').classList.remove('hide');
+  // 重新渲染第一题
+  renderQuestion();
+}
+</script>
+</body>
+</html>
